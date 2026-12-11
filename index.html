@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Подбор насоса-дозатора v7</title>
+<style>
+  :root{
+    --bg:#eef3f7;
+    --panel:#ffffff;
+    --ink:#17262f;
+    --muted:#657684;
+    --line:#dbe4ea;
+    --accent:#0f766e;
+    --accent2:#0d9488;
+    --accent-soft:#e6f5f3;
+    --ok:#15803d;
+    --ok-soft:#e9f7ee;
+    --warn:#b45309;
+    --warn-soft:#fff5e6;
+    --bad:#b91c1c;
+    --bad-soft:#fdecec;
+    --shadow:0 12px 34px rgba(15,42,60,.09);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 400px at 8% -10%, #d9f3ef 0%, rgba(217,243,239,0) 60%),
+      radial-gradient(900px 500px at 100% 0%, #e3ecf9 0%, rgba(227,236,249,0) 55%),
+      var(--bg);
+    line-height:1.45;
+  }
+  .shell{max-width:1180px;margin:0 auto;padding:26px 18px 64px}
+  header.top{
+    display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
+    gap:16px;margin-bottom:22px;
+  }
+  header.top h1{
+    margin:0;font-size:clamp(24px,3.2vw,34px);line-height:1.12;letter-spacing:-.02em;
+  }
+  header.top p{margin:8px 0 0;color:var(--muted);max-width:760px}
+  .version{
+    display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted);white-space:nowrap;
+    box-shadow:0 4px 14px rgba(15,42,60,.05);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);display:inline-block}
+  .panel{
+    background:var(--panel);border:1px solid rgba(219,228,234,.9);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:22px;margin-bottom:18px;
+  }
+  .panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+  .panel-head h2{margin:0;font-size:19px;letter-spacing:-.01em}
+  .panel-head .sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .tabs{display:inline-flex;background:#e3ebf1;border-radius:999px;padding:4px;gap:4px}
+  .tab{
+    border:0;background:transparent;color:#425563;font:inherit;font-size:14px;font-weight:600;
+    padding:9px 14px;border-radius:999px;cursor:pointer;transition:.18s;
+  }
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:#fff;color:var(--accent);box-shadow:0 3px 10px rgba(15,42,60,.10)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field > label{
+    font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+  }
+  .field input[type="text"],.field input[type="date"],.field select{
+    width:100%;padding:11px 12px;border:1px solid #cbd8e0;border-radius:10px;background:#fff;
+    color:var(--ink);font:inherit;font-size:16px;outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  .field select{cursor:pointer;padding-right:34px}
+  .field input[type="text"]:focus,.field input[type="date"]:focus,.field select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(13,148,136,.14)}
+  .field input.invalid{border-color:var(--bad);box-shadow:0 0 0 3px rgba(185,28,28,.12)}
+  .field .hint{font-size:12px;color:var(--muted);min-height:15px}
+  .inline{display:flex;gap:8px}
+  .inline input{flex:2;min-width:0}
+  .inline select{flex:1.2;min-width:0}
+  .checkline{display:flex;align-items:center;gap:9px;padding-top:26px}
+  .checkline input{width:18px;height:18px;accent-color:var(--accent)}
+  .checkline label{font-size:14px;color:var(--ink);font-weight:600}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .btn{
+    border:0;border-radius:11px;padding:13px 20px;font:inherit;font-size:15px;font-weight:700;
+    cursor:pointer;transition:transform .12s, box-shadow .18s, background .18s;white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+    box-shadow:0 8px 20px rgba(15,118,110,.25);
+  }
+  .btn.primary:hover{box-shadow:0 10px 26px rgba(15,118,110,.32)}
+  .btn.ghost{background:#fff;border:1px solid #cbd8e0;color:var(--ink)}
+  .btn.ghost:hover{border-color:#9fb3c0;background:#f8fbfc}
+  .form-error{
+    margin-top:14px;background:var(--bad-soft);border:1px solid #f4c7c7;color:#7f1d1d;
+    border-radius:12px;padding:13px 15px;font-size:14px;
+  }
+  .form-error ul{margin:6px 0 0 18px;padding:0}
+  .hide{display:none !important}
+  .placeholder{
+    border:1px dashed #c8d6df;border-radius:14px;padding:28px;text-align:center;color:var(--muted);
+    background:rgba(255,255,255,.55);
+  }
+  .summary{
+    background:linear-gradient(180deg,#fff,#f8fcfb);border:1px solid #cfe5e1;border-radius:var(--radius);
+    padding:20px;margin-bottom:18px;box-shadow:var(--shadow);
+  }
+  .summary-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .summary-head h2{margin:0;font-size:19px}
+  .summary-head .pill,.pill{
+    display:inline-flex;align-items:center;gap:7px;border-radius:999px;background:var(--accent-soft);
+    color:#0b5f58;font-size:12.5px;font-weight:700;padding:6px 10px;
+  }
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .stat{
+    background:#fff;border:1px solid #e0ecea;border-radius:12px;padding:13px 14px;min-width:0;
+  }
+  .stat span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .stat strong{display:block;font-size:21px;letter-spacing:-.02em;margin-top:4px;color:#0d3b3a}
+  .stat small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+  .summary-foot{margin-top:12px;color:var(--muted);font-size:13px}
+  .section-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:24px 2px 12px}
+  .section-head h2{margin:0;font-size:21px;letter-spacing:-.02em}
+  .section-head p{margin:5px 0 0;color:var(--muted);font-size:13.5px}
+  .count{
+    display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;
+    border-radius:999px;background:var(--accent-soft);color:#0b5f58;font-size:14px;vertical-align:2px;
+  }
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+  .card{
+    background:#fff;border:1px solid #dce7ec;border-radius:15px;padding:18px;
+    box-shadow:0 7px 22px rgba(15,42,60,.07);display:flex;flex-direction:column;gap:13px;
+    position:relative;overflow:hidden;
+  }
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#8fb6c9}
+  .card.best::before{background:linear-gradient(180deg,var(--accent2),var(--accent))}
+  .card.best{background:linear-gradient(180deg,#f6fdfb,#fff)}
+  .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .brand{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+  .card h3{margin:2px 0 0;font-size:19px;line-height:1.2;letter-spacing:-.01em}
+  .model-note{font-size:12px;color:var(--muted);margin-top:3px}
+  .badges{display:flex;flex-wrap:wrap;gap:7px}
+  .badge{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;font-size:12px;font-weight:700}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .badge.best{background:#d9f3ef;color:#0b5f58}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .specs{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:11px 0;border-top:1px dashed #dbe4ea;border-bottom:1px dashed #dbe4ea}
+  .specs div{min-width:0}
+  .specs span{display:block;color:var(--muted);font-size:11.5px}
+  .specs b{display:block;font-size:14px;margin-top:1px}
+  .setting{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .set-item{background:#f5f9fa;border:1px solid #e3ecef;border-radius:10px;padding:10px 11px;min-width:0}
+  .set-item span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+  .set-item strong{display:block;font-size:17px;color:#0d3b3a;margin-top:2px;letter-spacing:-.01em}
+  .set-item small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .cons{font-size:12.5px;color:#3d5360;display:grid;gap:5px}
+  .cons span{font-weight:700;color:#24414d}
+  .warnline{background:var(--warn-soft);border:1px solid #f3ddb7;color:#7c4a08;border-radius:9px;padding:8px 10px;font-size:12.5px}
+  .empty-state{
+    background:var(--bad-soft);border:1px solid #f4c7c7;border-radius:14px;padding:20px;
+  }
+  .empty-state h3{margin:0 0 6px;color:#7f1d1d}
+  .empty-state p{margin:0;color:#7f1d1d}
+  .empty-state ul{margin:10px 0 0 18px;color:#7f1d1d}
+  .rejected{margin-top:18px;padding:0;overflow:hidden}
+  .rejected summary{
+    cursor:pointer;padding:15px 18px;font-weight:700;font-size:14.5px;color:#415663;
+    list-style:none;display:flex;align-items:center;gap:8px;
+  }
+  .rejected summary::-webkit-details-marker{display:none}
+  .rejected summary::before{content:"▸";transition:transform .15s;color:var(--muted)}
+  .rejected[open] summary::before{transform:rotate(90deg)}
+  .table-wrap{overflow:auto;border-top:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid #edf2f5;vertical-align:top}
+  th{background:#f6f9fb;color:#526876;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+  tr:last-child td{border-bottom:0}
+  .verdict{
+    display:flex;gap:16px;align-items:flex-start;border-radius:15px;padding:20px;margin-bottom:18px;
+    border:1px solid;
+  }
+  .verdict.good{background:var(--ok-soft);border-color:#bfe3c8}
+  .verdict.bad{background:var(--bad-soft);border-color:#f4c7c7}
+  .verdict-icon{
+    flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:23px;font-weight:800;color:#fff;
+  }
+  .verdict.good .verdict-icon{background:var(--ok)}
+  .verdict.bad .verdict-icon{background:var(--bad)}
+  .verdict h2{margin:0;font-size:22px;letter-spacing:-.02em}
+  .verdict.good h2{color:#14532d}
+  .verdict.bad h2{color:#7f1d1d}
+  .verdict p{margin:5px 0 0;color:#3d5360}
+  .verdict ul{margin:8px 0 0 18px;color:#7f1d1d}
+  .method{font-size:13.5px;color:#3d5360}
+  .method ol{margin:8px 0 0 20px;padding:0}
+  .method li{margin:5px 0}
+  .method code{background:#f1f5f7;border:1px solid #e1e9ee;border-radius:6px;padding:1px 5px;font-size:12.5px}
+  footer.foot{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px}
+  @media (max-width:640px){
+    .shell{padding:18px 12px 48px}
+    .panel{padding:16px}
+    .summary{padding:16px}
+    .cards{grid-template-columns:1fr}
+    .setting{grid-template-columns:1fr}
+    .specs{grid-template-columns:1fr 1fr}
+    .tabs{width:100%}
+    .tab{flex:1;padding:9px 8px;font-size:13px}
+  }
+  @media print{
+    body{background:#fff}
+    .no-print{display:none !important}
+    .panel,.summary,.card{box-shadow:none;border-color:#ccc}
+    .shell{max-width:none;padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="top">
+    <div>
+      <h1>Калькулятор подбора насоса-дозатора</h1>
+      <p>Расчёт требуемого расхода рабочего раствора, подбор модели по паспортным кривым, проверка имеющегося насоса и расход реагента за час, сутки, месяц и год.</p>
+    </div>
+    <div class="version"><span class="dot"></span> v7 · SEKO / Tekna</div>
+  </header>
+
+  <section class="panel no-print">
+    <div class="panel-head">
+      <div>
+        <h2>Исходные данные</h2>
+        <div class="sub">Давление указывайте максимальное в линии нагнетания — с учётом потерь и высоты подачи.</div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Режим расчёта">
+        <button class="tab active" type="button" data-mode="select">Подобрать насос</button>
+        <button class="tab" type="button" data-mode="existing">Настроить имеющийся</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="waterFlow">Расход воды, м³/ч</label>
+        <input type="text" id="waterFlow" inputmode="decimal" placeholder="Например: 10" autocomplete="off">
+        <span class="hint">Средний расход обрабатываемого потока.</span>
+      </div>
+
+      <div class="field">
+        <label for="pressure">Давление в системе, бар</label>
+        <input type="text" id="pressure" inputmode="decimal" placeholder="2,5" autocomplete="off">
+        <span class="hint">Максимум в точке впрыска, включая потери. Если не указано — 2,5 бар.</span>
+      </div>
+
+      <div class="field">
+        <label for="dose" id="doseLabel">Дозировка</label>
+        <div class="inline">
+          <input type="text" id="dose" inputmode="decimal" placeholder="Например: 5" autocomplete="off">
+          <select id="doseUnit" aria-label="Единица дозировки"></select>
+        </div>
+        <span class="hint" id="doseHint">Массовая дозировка пересчитывается через концентрацию раствора.</span>
+      </div>
+
+      <div class="field" id="basisWrap">
+        <label for="basis">Дозировка относится к</label>
+        <select id="basis">
+          <option value="active">Активному веществу (общий расчёт)</option>
+          <option value="product">Товарному продукту (как есть)</option>
+          <option value="hypochlorite">Гипохлорит натрия — активный хлор с учётом старения</option>
+          <option value="permanganate">Марганцовка (перманганат калия)</option>
+          <option value="aminate">Аминат К (с разбавлением)</option>
+        </select>
+        <span class="hint" id="basisHint">Для активного вещества нужна его концентрация в растворе.</span>
+      </div>
+
+      <div class="field" id="concWrap">
+        <label for="conc">Концентрация активного вещества</label>
+        <div class="inline">
+          <input type="text" id="conc" inputmode="decimal" placeholder="Например: 10" autocomplete="off">
+          <select id="concUnit" aria-label="Единица концентрации">
+            <option value="percent">% масс.</option>
+            <option value="g_l">г/л</option>
+          </select>
+        </div>
+        <span class="hint" id="concHint">Концентрация в рабочем растворе, который дозирует насос.</span>
+      </div>
+
+      <div class="field" id="densityWrap">
+        <label for="density" id="densityLabel">Плотность раствора, кг/л</label>
+        <input type="text" id="density" inputmode="decimal" placeholder="1" autocomplete="off">
+        <span class="hint" id="densityHint">Если не указано — 1 кг/л.</span>
+      </div>
+
+      <div class="field" id="maxLoadWrap">
+        <label for="maxLoad">Макс. загрузка насоса, %</label>
+        <input type="text" id="maxLoad" inputmode="decimal" placeholder="85" autocomplete="off">
+        <span class="hint">Запас по частоте: 85 % означает работу не выше 85 % от максимума.</span>
+      </div>
+
+      <div class="field" id="toleranceWrap">
+        <label for="tolerance">Допустимое отклонение дозы, %</label>
+        <input type="text" id="tolerance" inputmode="decimal" placeholder="10" autocomplete="off">
+        <span class="hint">Учитывает округление частоты до 1 уд/мин.</span>
+      </div>
+
+      <div class="field" id="priorityWrap">
+        <label for="priority">Приоритет подбора</label>
+        <select id="priority">
+          <option value="load">Оптимальная загрузка (≈60 %)</option>
+          <option value="price">Более экономичная модель</option>
+          <option value="margin">Максимальный запас</option>
+        </select>
+        <span class="hint">Влияет только на порядок выдачи подходящих моделей.</span>
+      </div>
+    </div>
+
+    <div id="hypoBox" class="grid hide" style="margin-top:16px">
+      <div class="field">
+        <label for="hypoDate">Дата производства гипохлорита</label>
+        <input type="date" id="hypoDate" autocomplete="off">
+        <span class="hint">Если дата не указана — принимается возраст 90 дней.</span>
+      </div>
+      <div class="field">
+        <label for="hypoC0">Начальная концентрация активного хлора, г/л</label>
+        <input type="text" id="hypoC0" inputmode="decimal" placeholder="190" autocomplete="off">
+        <span class="hint">По ГОСТ 11086-76 марка А — не менее 190 г/л. Если пусто — 190 г/л.</span>
+      </div>
+      <div class="field">
+        <label>Поправка на старение</label>
+        <div class="hint" id="hypoPreview" style="padding-top:10px">—</div>
+      </div>
+    </div>
+
+    <div id="permBox" class="grid hide" style="margin-top:16px">
+      <div class="field">
+        <label for="permConc">Концентрация раствора марганцовки, % масс.</label>
+        <select id="permConc">
+          <option value="0.5">0,5 %</option>
+          <option value="1" selected>1 %</option>
+          <option value="1.5">1,5 %</option>
+          <option value="2">2 %</option>
+        </select>
+        <span class="hint">Шаг 0,5 %; по умолчанию 1 %.</span>
+      </div>
+      <div class="field">
+        <label>Плотность раствора</label>
+        <div class="hint" style="padding-top:10px">Принята 1 кг/л (1 г/см³) — для расчёта не требуется.</div>
+      </div>
+    </div>
+
+    <div id="aminateBox" class="grid hide" style="margin-top:16px">
+      <div class="field">
+        <label for="aminateDilution">Кратность разбавления, раз</label>
+        <select id="aminateDilution"></select>
+        <span class="hint">От 15 до 50 раз; по умолчанию 30.</span>
+      </div>
+      <div class="field">
+        <label for="aminateTank">Ёмкость для рабочего раствора, л</label>
+        <select id="aminateTank"></select>
+        <span class="hint">Ряд от 10 до 200 л; заполнение 80 %.</span>
+      </div>
+    </div>
+
+    <div id="existingBox" class="grid" style="margin-top:16px">
+      <div class="field" id="existingModelWrap">
+        <label for="existingModel">Имеющийся насос</label>
+        <select id="existingModel"></select>
+        <span class="hint">Можно выбрать модель из справочника или ввести параметры вручную.</span>
+      </div>
+      <div class="checkline" id="manualToggleWrap">
+        <input type="checkbox" id="existingManual">
+        <label for="existingManual">Ввести параметры насоса вручную</label>
+      </div>
+    </div>
+
+    <div id="manualBox" class="grid" style="margin-top:16px">
+      <div class="field">
+        <label for="manualSpm">Макс. частота, уд/мин</label>
+        <input type="text" id="manualSpm" inputmode="decimal" placeholder="Например: 160" autocomplete="off">
+        <span class="hint">Из паспорта насоса.</span>
+      </div>
+      <div class="field">
+        <label for="manualPressure">Макс. давление, бар</label>
+        <input type="text" id="manualPressure" inputmode="decimal" placeholder="Например: 12" autocomplete="off">
+        <span class="hint">Паспортное максимальное противодавление.</span>
+      </div>
+      <div class="field">
+        <label for="manualFlow">Расход при рабочем давлении, л/ч</label>
+        <input type="text" id="manualFlow" inputmode="decimal" placeholder="Например: 6" autocomplete="off">
+        <span class="hint">Максимальный расход насоса именно при вашем давлении.</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" type="button" id="calcBtn">Рассчитать</button>
+      <button class="btn ghost" type="button" id="resetBtn">Сбросить</button>
+    </div>
+    <div id="formError" class="form-error hide" role="alert"></div>
+  </section>
+
+  <section id="results" aria-live="polite">
+    <div class="placeholder">Заполните исходные данные и нажмите «Рассчитать».</div>
+  </section>
+
+  <details class="panel no-print" id="methodPanel">
+    <summary style="cursor:pointer;font-weight:700;font-size:15px;color:#415663">Методика расчёта и допущения</summary>
+    <div class="method" style="margin-top:12px">
+      <ol>
+        <li>Требуемый расход <b>рабочего раствора</b>: <code>Qр = Qводы × D / C</code>, где <code>D</code> — дозировка, <code>C</code> — концентрация активного вещества в растворе (для массовой дозировки). Для объёмной дозировки <code>Qр = Qводы × D</code>.</li>
+        <li>По паспортной кривой модели находится объём впрыска <code>V(P)</code> при рабочем давлении. Между паспортными точками объём интерполируется линейно. Требуемая частота: <code>f = Qр / (V × 0,06)</code> (V в мл, f в уд/мин, Qр в л/ч).</li>
+        <li>Частота округляется вверх до 1 уд/мин. По фактической частоте пересчитывается фактическая доза и её отклонение от заданной.</li>
+        <li>Модель отбраковывается, если давление выше паспортного, требуемый расход выше максимального при этом давлении, загрузка выше заданной или отклонение дозы после округления больше допуска.</li>
+        <li>Расход раствора за сутки/месяц/год считается как 24/720/8760 часов работы. Расход активного вещества — по концентрации раствора.</li>
+      </ol>
+      <p style="margin:12px 0 0"><b>Специальные реагенты:</b> для гипохлорита натрия концентрация активного хлора пересчитывается по возрасту от даты производства (C = C₀·e<sup>−k·t</sup>, k = 0,004 1/сут при 20 °C; если дата не указана — 90 дней). Для марганцовки концентрация раствора задаётся 0,5–2 % масс. с шагом 0,5 %, плотность принята 1 кг/л. Для амината К задаётся кратность разбавления 15–50 раз и ёмкость 10–200 л; рабочая ёмкость заполняется на 80 %, количество реагента = 0,8·V / кратность, остальное — вода.</p>
+      <p style="margin:10px 0 0;color:#657684">Расчёт справочный: перед закупкой проверьте паспортную кривую, вязкость и плотность реагента, а также материал головки (PP/PVDF) под химическую совместимость.</p>
+    </div>
+  </details>
+
+  <details class="panel no-print" id="dataPanel">
+    <summary style="cursor:pointer;font-weight:700;font-size:15px;color:#415663">Справочник моделей и источники данных</summary>
+    <div class="table-wrap" style="margin-top:12px;border:1px solid var(--line);border-radius:10px">
+      <table id="pumpTable">
+        <thead>
+          <tr><th>Модель</th><th>Макс. давление, бар</th><th>Макс. расход, л/ч</th><th>Частота, уд/мин</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p style="margin:12px 0 0;color:#657684;font-size:12.5px">
+      Гидравлика Tekna AKL/TPG/TPR — по техническим данным SEKO (TDS rev. 3.0), KOMPACT — TDS rev. 4.0.
+      M60/M70 — по паспорту, тип B: две точки (максимальное давление и 1 бар), между ними линейная интерполяция.
+      Для M70 PVDF принята та же гидравлика, что и у M70 PP/M70 типа B.
+      Модели APG исключены.
+    </p>
+  </details>
+
+  <footer class="foot">
+    Калькулятор подбора насоса-дозатора · v7 · расчёт по паспортным кривым · единицы: м³/ч, бар, мл, уд/мин
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // Данные насосов: давление (бар) -> объём впрыска (мл) при макс. частоте.
+  // Кривые отсортированы по убыванию давления.
+  // maxFlow — максимальный паспортный расход при минимальном давлении кривой.
+  // ---------------------------------------------------------------------------
+  const PUMP_DATA = [
+    {name:"KOMPACT AMC200NHE", brand:"SEKO", series:"Kompact", price:29304, maxSpm:160, maxPressure:10, maxFlow:8,
+      curves:[{p:10,v:0.31},{p:8,v:0.52},{p:2,v:0.83}]},
+    {name:"KOMPACT DPT200NHE", brand:"SEKO", series:"Kompact", price:36288, maxSpm:160, maxPressure:10, maxFlow:8,
+      curves:[{p:10,v:0.31},{p:8,v:0.52},{p:2,v:0.83}]},
+    {name:"M70 PVDF HC151+MULTY", brand:"SEKO", series:"M", price:35620, maxSpm:120, maxPressure:12, maxFlow:7,
+      curves:[{p:12,v:0.56},{p:1,v:0.97}], note:"тип B · 4,0 л/ч при 12 бар"},
+    {name:"M70 PP HC151 (B)", brand:"SEKO", series:"M", price:24798, maxSpm:120, maxPressure:12, maxFlow:7,
+      curves:[{p:12,v:0.56},{p:1,v:0.97}], note:"тип B · 4,0 л/ч при 12 бар"},
+    {name:"M70 HC151+PIH RX (B)", brand:"SEKO", series:"M", price:43822, maxSpm:120, maxPressure:12, maxFlow:7,
+      curves:[{p:12,v:0.56},{p:1,v:0.97}], note:"тип B · 4,0 л/ч при 12 бар"},
+    {name:"M60 HC151+PIH RX (B)", brand:"SEKO", series:"M", price:42825, maxSpm:150, maxPressure:7, maxFlow:9,
+      curves:[{p:7,v:0.33},{p:1,v:1.00}], note:"тип B · 3,0 л/ч при 7 бар"},
+    {name:"TPG603/EVO", brand:"Tekna", series:"TPG", price:62080, maxSpm:160, maxPressure:12, maxFlow:8,
+      curves:[{p:12,v:0.42},{p:10,v:0.52},{p:8,v:0.63},{p:2,v:0.83}]},
+    {name:"TPR603/EVO", brand:"Tekna", series:"TPR", price:75680, maxSpm:160, maxPressure:12, maxFlow:8,
+      curves:[{p:12,v:0.42},{p:10,v:0.52},{p:8,v:0.63},{p:2,v:0.83}]},
+    {name:"AKL603/EVO", brand:"Tekna", series:"AKL", price:44400, maxSpm:160, maxPressure:12, maxFlow:8,
+      curves:[{p:12,v:0.42},{p:10,v:0.52},{p:8,v:0.63},{p:2,v:0.83}]},
+    {name:"HG30 (аналог TPG603)", brand:"Mytho", series:"HG", price:45039, maxSpm:160, maxPressure:12, maxFlow:8,
+      curves:[{p:12,v:0.42},{p:10,v:0.52},{p:8,v:0.63},{p:2,v:0.83}]},
+    {name:"AKL800/EVO", brand:"Tekna", series:"AKL", price:55200, maxSpm:300, maxPressure:16, maxFlow:18,
+      curves:[{p:16,v:0.39},{p:10,v:0.56},{p:5,v:0.83},{p:1,v:1.00}]},
+    {name:"AKL500/EVO", brand:"Tekna", series:"AKL", price:59040, maxSpm:120, maxPressure:20, maxFlow:1.5,
+      curves:[{p:20,v:0.06},{p:16,v:0.11},{p:10,v:0.17},{p:6,v:0.21}]},
+    {name:"TPG800/EVO", brand:"Tekna", series:"TPG", price:72080, maxSpm:300, maxPressure:16, maxFlow:18,
+      curves:[{p:16,v:0.39},{p:10,v:0.56},{p:5,v:0.83},{p:1,v:1.00}]},
+    {name:"TPG600/EVO", brand:"Tekna", series:"TPG", price:69920, maxSpm:120, maxPressure:20, maxFlow:7,
+      curves:[{p:20,v:0.35},{p:18,v:0.42},{p:14,v:0.58},{p:8,v:0.97}]},
+    {name:"TPG803/EVO", brand:"Tekna", series:"TPG", price:88720, maxSpm:300, maxPressure:5, maxFlow:110,
+      curves:[{p:5,v:1.11},{p:4,v:1.78},{p:2,v:3.44},{p:0.1,v:6.11}]}
+  ];
+
+  const DOSE_UNITS = {
+    mg_l:  {label:"мг/л (ppm)", kind:"mass",   toBase:v=>v},
+    g_m3:  {label:"г/м³",       kind:"mass",   toBase:v=>v},
+    mg_m3: {label:"мг/м³",      kind:"mass",   toBase:v=>v/1000},
+    kg_m3: {label:"кг/м³",      kind:"mass",   toBase:v=>v*1000},
+    g_l:   {label:"г/л",        kind:"mass",   toBase:v=>v*1000},
+    ml_m3: {label:"мл/м³",      kind:"volume", toBase:v=>v/1000},
+    l_m3:  {label:"л/м³",       kind:"volume", toBase:v=>v},
+    ml_l:  {label:"мл/л",       kind:"volume", toBase:v=>v}
+  };
+
+  const CONC_UNITS = {
+    percent: {label:"% масс.", toGPL:(v,rho)=>v*rho*10},
+    g_l:     {label:"г/л",     toGPL:(v)=>v}
+  };
+
+  const KEY = "dosingPumpCalc_v7";
+  const NUM_FIELDS = ["waterFlow","pressure","dose","conc","density","hypoC0","maxLoad","tolerance","manualSpm","manualPressure","manualFlow"];
+
+  // Модель старения гипохлорита — как в калькуляторе распада (index.html):
+  // C(t) = C0 · exp(-k·t), k = k20 · Q10^((T-20)/10).
+  const HYPO_K20 = 0.004;
+  const HYPO_Q10 = 3.0;
+  const HYPO_TEMP = 20;
+
+  // Оптимальный диапазон загрузки KOMPACT AMC200NHE для приоритета по аминату К.
+  const AMC_OPTIMAL_MIN = 0.15;
+  const AMC_OPTIMAL_MAX = 0.85;
+
+  const DEFAULTS = {
+    mode:"select",
+    waterFlow:"10",
+    pressure:"",
+    dose:"5",
+    doseUnit:"mg_l",
+    basis:"active",
+    conc:"10",
+    concUnit:"percent",
+    density:"",
+    hypoC0:"190",
+    hypoDate:"",
+    permConc:"1",
+    aminateDilution:"30",
+    aminateTank:"50",
+    maxLoad:"85",
+    tolerance:"10",
+    priority:"load",
+    existingModel:"TPG603/EVO",
+    existingManual:false,
+    manualSpm:"160",
+    manualPressure:"12",
+    manualFlow:"6"
+  };
+
+  let app = Object.assign({}, DEFAULTS);
+  let restored = false;
+  let lastBasisForUnits = null;
+
+  const $ = id => document.getElementById(id);
+
+  function parseNum(v){
+    if (typeof v === "number") return v;
+    if (v === null || v === undefined) return NaN;
+    const s = String(v).trim().replace(/\s+/g,"").replace(",",".");
+    if (s === "") return NaN;
+    return Number(s);
+  }
+
+  function num(key){ return parseNum(app[key]); }
+
+  function effPressure(){
+    const v = parseNum(app.pressure);
+    return (isFinite(v) && v > 0) ? v : 2.5;
+  }
+
+  function effDensity(){
+    const v = parseNum(app.density);
+    return (isFinite(v) && v > 0) ? v : 1;
+  }
+
+  function pressureIsDefault(){
+    return String(app.pressure === undefined || app.pressure === null ? "" : app.pressure).trim() === "";
+  }
+
+  function densityIsDefault(){
+    return String(app.density === undefined || app.density === null ? "" : app.density).trim() === "";
+  }
+
+  function hypoAgeInfo(){
+    const raw = String(app.hypoDate || "").trim();
+    if (!raw) return {days:90, source:"default", future:false};
+    const d = new Date(raw + "T00:00:00");
+    if (isNaN(d.getTime())) return {days:90, source:"default", future:false};
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    d.setHours(0,0,0,0);
+    const diff = Math.round((today - d) / 86400000);
+    if (diff < 0) return {days:0, source:"future", future:true};
+    return {days:diff, source:"date", future:false};
+  }
+
+  function hypoInitialC(){
+    const v = parseNum(app.hypoC0);
+    return (isFinite(v) && v > 0) ? v : 190;
+  }
+
+  function hypoDecay(ageDays){
+    const k = HYPO_K20 * Math.pow(HYPO_Q10, (HYPO_TEMP - 20) / 10);
+    const fraction = Math.exp(-k * Math.max(0, ageDays));
+    return {k, fraction};
+  }
+
+  function doseLabelText(){
+    const unit = DOSE_UNITS[app.doseUnit] ? DOSE_UNITS[app.doseUnit].label : "";
+    const val = f(num("dose"),4);
+    if (app.basis === "hypochlorite") return `${val} ${unit} активного хлора`;
+    if (app.basis === "permanganate") return `${val} ${unit} перманганата калия`;
+    if (app.basis === "aminate") return `${val} ${unit} товарного продукта`;
+    return `${val} ${unit}`;
+  }
+
+  function f(x, digits){
+    const d = (digits === undefined) ? 2 : digits;
+    if (x === null || x === undefined || !isFinite(x)) return "—";
+    return Number(x).toLocaleString("ru-RU", {maximumFractionDigits:d, minimumFractionDigits:0});
+  }
+
+  function clamp(x, a, b){ return Math.min(b, Math.max(a, x)); }
+
+  function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function volumeAtPressure(pump, pressure){
+    const c = pump.curves;
+    if (!c || !c.length) return null;
+    if (pressure >= c[0].p) return c[0].v;
+    const last = c[c.length-1];
+    if (pressure <= last.p) return last.v;
+    for (let i=0;i<c.length-1;i++){
+      const a = c[i], b = c[i+1];
+      if (pressure <= a.p && pressure >= b.p){
+        const t = (pressure - b.p) / (a.p - b.p);
+        return b.v + (a.v - b.v) * t;
+      }
+    }
+    return last.v;
+  }
+
+  function doseFromBase(base, unit){
+    const u = DOSE_UNITS[unit];
+    if (!u) return NaN;
+    if (u.kind === "mass"){
+      switch(unit){
+        case "mg_l": return base;
+        case "g_m3": return base;
+        case "mg_m3": return base * 1000;
+        case "kg_m3": return base / 1000;
+        case "g_l": return base / 1000;
+        default: return base;
+      }
+    } else {
+      switch(unit){
+        case "ml_m3": return base * 1000;
+        case "l_m3": return base;
+        case "ml_l": return base;
+        default: return base;
+      }
+    }
+  }
+
+  function actualDoseFromFlow(flowLph, req){
+    if (req.substance === "aminate"){
+      const neatFlow = flowLph / req.meta.dilution;
+      if (!req.isMass) return neatFlow / req.Qw;
+      return neatFlow * req.productDensity * 1000 / req.Qw;
+    }
+    if (!req.isMass) return flowLph / req.Qw;
+    return flowLph * req.concGPL / req.Qw;
+  }
+
+  function substanceFlow(flowLph, req){
+    if (req.substance === "aminate"){
+      if (!req.isMass) return null;
+      const neatFlow = flowLph / req.meta.dilution;
+      const kgH = neatFlow * req.productDensity;
+      return {
+        label:"Масса товарного продукта",
+        kgH, kgDay:kgH*24, kgMonth:kgH*720, kgYear:kgH*8760
+      };
+    }
+    if (!req.isMass) return null;
+    const kgH = req.basis === "active"
+      ? flowLph * req.concGPL / 1000
+      : flowLph * req.productDensity;
+    const label = req.substance === "hypochlorite" ? "Активный хлор"
+      : req.substance === "permanganate" ? "Перманганат калия"
+      : req.basis === "active" ? "Активное вещество" : "Товарный продукт";
+    return {
+      label,
+      kgH, kgDay:kgH*24, kgMonth:kgH*720, kgYear:kgH*8760
+    };
+  }
+
+  function consumption(flowLph, req){
+    const out = {
+      solution:{h:flowLph, day:flowLph*24, month:flowLph*720, year:flowLph*8760},
+      substance:substanceFlow(flowLph, req),
+      neat:null
+    };
+    if (req.substance === "aminate"){
+      const neatFlow = flowLph / req.meta.dilution;
+      out.neat = {h:neatFlow, day:neatFlow*24, month:neatFlow*720, year:neatFlow*8760};
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------
+  // UI
+  // ---------------------------------------------------------------------------
+
+  function buildDoseUnits(){
+    const sel = $("doseUnit");
+    const massOnly = app.basis === "hypochlorite" || app.basis === "permanganate";
+    if (massOnly && DOSE_UNITS[app.doseUnit] && DOSE_UNITS[app.doseUnit].kind !== "mass"){
+      app.doseUnit = "mg_l";
+    }
+    sel.innerHTML = "";
+    const gm = document.createElement("optgroup"); gm.label = "Массовые";
+    const gv = document.createElement("optgroup"); gv.label = "Объёмные";
+    for (const [k,u] of Object.entries(DOSE_UNITS)){
+      if (massOnly && u.kind !== "mass") continue;
+      const o = document.createElement("option");
+      o.value = k; o.textContent = u.label;
+      (u.kind === "mass" ? gm : gv).appendChild(o);
+    }
+    sel.appendChild(gm);
+    if (!massOnly) sel.appendChild(gv);
+    if (!DOSE_UNITS[app.doseUnit] || (massOnly && DOSE_UNITS[app.doseUnit].kind !== "mass")){
+      app.doseUnit = "mg_l";
+    }
+    sel.value = app.doseUnit;
+  }
+
+  function buildAmineSelects(){
+    const d = $("aminateDilution");
+    d.innerHTML = "";
+    for (let v = 15; v <= 50; v++){
+      const o = document.createElement("option");
+      o.value = String(v); o.textContent = `${v}×`;
+      d.appendChild(o);
+    }
+    const t = $("aminateTank");
+    t.innerHTML = "";
+    for (let v = 10; v <= 200; v += 10){
+      const o = document.createElement("option");
+      o.value = String(v); o.textContent = `${v} л`;
+      t.appendChild(o);
+    }
+  }
+
+  function buildPumpSelect(){
+    const sel = $("existingModel");
+    sel.innerHTML = "";
+    for (const p of PUMP_DATA){
+      const o = document.createElement("option");
+      o.value = p.name;
+      o.textContent = `${p.brand} ${p.name} — ${f(p.maxFlow,1)} л/ч, ${p.maxPressure} бар`;
+      sel.appendChild(o);
+    }
+  }
+
+  function buildPumpTable(){
+    const tb = document.querySelector("#pumpTable tbody");
+    tb.innerHTML = PUMP_DATA.map(p =>
+      `<tr><td><b>${p.brand} ${p.name}</b>${p.note ? `<br><small style="color:#657684">${p.note}</small>` : ""}</td>` +
+      `<td>${p.maxPressure}</td><td>${f(p.maxFlow,2)}</td><td>${p.maxSpm}</td></tr>`
+    ).join("");
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      app = Object.assign({}, DEFAULTS, obj || {});
+      if (!DOSE_UNITS[app.doseUnit]) app.doseUnit = DEFAULTS.doseUnit;
+      if (!["select","existing"].includes(app.mode)) app.mode = DEFAULTS.mode;
+      if (!["active","product","hypochlorite","permanganate","aminate"].includes(app.basis)) app.basis = DEFAULTS.basis;
+      if (!CONC_UNITS[app.concUnit]) app.concUnit = DEFAULTS.concUnit;
+      if (!["load","price","margin"].includes(app.priority)) app.priority = DEFAULTS.priority;
+      if (!["0.5","1","1.5","2"].includes(String(app.permConc))) app.permConc = DEFAULTS.permConc;
+      if (!(parseNum(app.aminateDilution) >= 15 && parseNum(app.aminateDilution) <= 50)) app.aminateDilution = DEFAULTS.aminateDilution;
+      if (!(parseNum(app.aminateTank) >= 10 && parseNum(app.aminateTank) <= 200)) app.aminateTank = DEFAULTS.aminateTank;
+      if (!PUMP_DATA.some(p=>p.name===app.existingModel)) app.existingModel = PUMP_DATA[0].name;
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  function saveState(){
+    try{ localStorage.setItem(KEY, JSON.stringify(app)); }catch(e){ /* ignore */ }
+  }
+
+  function writeInputs(){
+    for (const k of NUM_FIELDS) $(k).value = (app[k] === undefined || app[k] === null) ? "" : app[k];
+    $("doseUnit").value = app.doseUnit;
+    $("basis").value = app.basis;
+    $("concUnit").value = app.concUnit;
+    $("hypoDate").value = app.hypoDate || "";
+    $("permConc").value = app.permConc;
+    $("aminateDilution").value = app.aminateDilution;
+    $("aminateTank").value = app.aminateTank;
+    $("priority").value = app.priority;
+    $("existingModel").value = app.existingModel;
+    $("existingManual").checked = !!app.existingManual;
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.mode === app.mode));
+  }
+
+  function readInputs(){
+    const active = document.querySelector(".tab.active");
+    if (active) app.mode = active.dataset.mode;
+    for (const k of NUM_FIELDS) app[k] = $(k).value;
+    app.doseUnit = $("doseUnit").value;
+    app.basis = $("basis").value;
+    app.concUnit = $("concUnit").value;
+    app.hypoDate = $("hypoDate").value;
+    app.permConc = $("permConc").value;
+    app.aminateDilution = $("aminateDilution").value;
+    app.aminateTank = $("aminateTank").value;
+    app.priority = $("priority").value;
+    app.existingModel = $("existingModel").value;
+    app.existingManual = $("existingManual").checked;
+  }
+
+  function toggle(id, show){
+    const el = $(id);
+    if (el) el.classList.toggle("hide", !show);
+  }
+
+  function syncDoseUnits(){
+    if (lastBasisForUnits !== app.basis){
+      buildDoseUnits();
+      lastBasisForUnits = app.basis;
+    }
+  }
+
+  function updateVisibility(){
+    syncDoseUnits();
+    const sub = app.basis;
+    const isMass = DOSE_UNITS[app.doseUnit] ? DOSE_UNITS[app.doseUnit].kind === "mass" : true;
+    const isSelect = app.mode === "select";
+    const isHypo = sub === "hypochlorite";
+    const isPerm = sub === "permanganate";
+    const isAminate = sub === "aminate";
+    const isGenericActive = sub === "active";
+    const isGenericProduct = sub === "product";
+
+    const needDensity = ((isGenericProduct || isAminate) && isMass)
+      || (isGenericActive && app.concUnit === "percent");
+
+    toggle("basisWrap", true);
+    toggle("concWrap", isGenericActive);
+    toggle("densityWrap", needDensity);
+    toggle("hypoBox", isHypo);
+    toggle("permBox", isPerm);
+    toggle("aminateBox", isAminate);
+    toggle("maxLoadWrap", isSelect);
+    toggle("priorityWrap", isSelect);
+    toggle("existingBox", !isSelect);
+    toggle("existingModelWrap", !isSelect && !app.existingManual);
+    toggle("manualToggleWrap", !isSelect);
+    toggle("manualBox", !isSelect && app.existingManual);
+
+    $("densityLabel").textContent = isGenericActive ? "Плотность раствора, кг/л" : "Плотность продукта, кг/л";
+    $("densityHint").textContent = "Если не указано — 1 кг/л.";
+    $("doseLabel").textContent = isHypo ? "Дозировка активного хлора"
+      : isPerm ? "Дозировка перманганата калия"
+      : isAminate ? "Дозировка товарного продукта"
+      : "Дозировка";
+    $("basisHint").textContent = isHypo
+      ? "Учитывается старение гипохлорита и рост требуемой дозы."
+      : isPerm
+        ? "Раствор 0,5–2 % масс.; плотность принята 1 кг/л."
+        : isAminate
+          ? "Дозировка товарного продукта и приготовление рабочего раствора."
+          : isGenericProduct
+            ? "Дозировка по товарному продукту; учитывается его плотность."
+            : "Для активного вещества нужна его концентрация в растворе.";
+    $("doseHint").textContent = isHypo
+      ? "Дозировка по активному хлору; расход раствора растёт по мере старения."
+      : isPerm
+        ? "Дозировка по перманганату калия; концентрация раствора задаётся ниже."
+        : isAminate
+          ? "Дозировка товарного продукта; рабочий раствор разбавляется в выбранное число раз."
+          : isMass
+            ? "Массовая дозировка пересчитывается через концентрацию раствора."
+            : "Объёмная дозировка — сразу объём рабочего раствора на м³ воды.";
+    $("concHint").textContent = app.concUnit === "percent"
+      ? "Массовая доля активного вещества; для пересчёта в г/л используется плотность."
+      : "Концентрация активного вещества в рабочем растворе.";
+
+    if (isHypo){
+      const age = hypoAgeInfo();
+      if (age.future){
+        $("hypoPreview").textContent = "Дата производства в будущем — проверьте.";
+      } else {
+        const c0 = hypoInitialC();
+        const frac = hypoDecay(age.days).fraction;
+        const cNow = c0 * frac;
+        const inc = (1 / frac - 1) * 100;
+        $("hypoPreview").textContent = `Возраст ${age.days} дн.${age.source === "default" ? " (по умолчанию)" : ""}: концентрация ${f(cNow,1)} г/л, остаток ${f(frac*100,1)} %, расход раствора +${f(inc,1)} %.`;
+      }
+    }
+  }
+
+  function init(){
+    buildPumpSelect();
+    buildPumpTable();
+    buildAmineSelects();
+    restored = loadState();
+    buildDoseUnits();
+    lastBasisForUnits = app.basis;
+    writeInputs();
+    updateVisibility();
+
+    document.querySelectorAll(".tab").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        app.mode = btn.dataset.mode;
+        document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b === btn));
+        readInputs();
+        updateVisibility();
+        saveState();
+      });
+    });
+
+    document.querySelectorAll("input, select").forEach(el=>{
+      el.addEventListener("input", ()=>{ readInputs(); updateVisibility(); });
+      el.addEventListener("change", ()=>{ readInputs(); updateVisibility(); });
+    });
+
+    $("calcBtn").addEventListener("click", calculate);
+    $("resetBtn").addEventListener("click", resetAll);
+
+    if (restored){
+      // Если данные уже были сохранены — сразу показываем результат.
+      calculate();
+    }
+  }
+
+  function resetAll(){
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    app = deepCopy(DEFAULTS);
+    buildDoseUnits();
+    lastBasisForUnits = app.basis;
+    writeInputs();
+    updateVisibility();
+    $("formError").classList.add("hide");
+    $("formError").innerHTML = "";
+    $("results").innerHTML = '<div class="placeholder">Заполните исходные данные и нажмите «Рассчитать».</div>';
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  // ---------------------------------------------------------------------------
+  // Расчёт
+  // ---------------------------------------------------------------------------
+
+  function validate(){
+    const errs = [];
+    const Qw = num("waterFlow");
+    const dose = num("dose");
+    const P = num("pressure");
+    const pHas = !pressureIsDefault();
+    if (!(Qw > 0)) errs.push("Расход воды должен быть больше 0.");
+    if (!(dose > 0)) errs.push("Дозировка должна быть больше 0.");
+    if (pHas && !(P > 0)) errs.push("Давление в системе должно быть больше 0 или оставьте поле пустым — будет принято 2,5 бар.");
+
+    const sub = app.basis;
+    const u = DOSE_UNITS[app.doseUnit];
+    if (!u) errs.push("Выберите единицу дозировки.");
+    else if (sub === "hypochlorite" || sub === "permanganate"){
+      if (u.kind !== "mass") errs.push("Для этого реагента дозировка задаётся в массовых единицах.");
+      if (sub === "hypochlorite"){
+        const c0 = num("hypoC0");
+        if (String(app.hypoC0 || "").trim() !== "" && !(c0 > 0)){
+          errs.push("Начальная концентрация активного хлора должна быть больше 0 или оставьте поле пустым — будет принято 190 г/л.");
+        }
+        const age = hypoAgeInfo();
+        if (age.future) errs.push("Дата производства гипохлорита не может быть в будущем.");
+      }
+      if (sub === "permanganate"){
+        const pct = num("permConc");
+        if (![0.5,1,1.5,2].includes(pct)) errs.push("Концентрация марганцовки должна быть 0,5–2 % с шагом 0,5.");
+      }
+    } else if (sub === "aminate"){
+      const D = num("aminateDilution");
+      if (!(D >= 15 && D <= 50)) errs.push("Кратность разбавления должна быть от 15 до 50.");
+      const tank = num("aminateTank");
+      if (!(tank >= 10 && tank <= 200)) errs.push("Ёмкость должна быть от 10 до 200 л.");
+      if (u && u.kind === "mass"){
+        const rho = num("density");
+        if (!densityIsDefault() && !(rho > 0)){
+          errs.push("Плотность продукта должна быть больше 0 или оставьте поле пустым — будет принята 1 кг/л.");
+        }
+      }
+    } else if (sub === "active"){
+      const c = num("conc");
+      const rho = num("density");
+      if (!(c > 0)) errs.push("Концентрация активного вещества должна быть больше 0.");
+      if (app.concUnit === "percent" && !densityIsDefault() && !(rho > 0)){
+        errs.push("Плотность раствора должна быть больше 0 или оставьте поле пустым — будет принята 1 кг/л.");
+      }
+    } else if (sub === "product"){
+      const rho = num("density");
+      if (!densityIsDefault() && !(rho > 0)){
+        errs.push("Плотность продукта должна быть больше 0 или оставьте поле пустым — будет принята 1 кг/л.");
+      }
+    }
+
+    if (app.mode === "select"){
+      const ml = num("maxLoad");
+      if (!(ml > 0 && ml <= 100)) errs.push("Максимальная загрузка должна быть от 1 до 100 %.");
+    }
+    const tol = num("tolerance");
+    if (!(tol >= 0 && tol <= 100)) errs.push("Допустимое отклонение дозы должно быть от 0 до 100 %.");
+
+    if (app.mode === "existing" && app.existingManual){
+      if (!(num("manualSpm") > 0)) errs.push("Макс. частота насоса должна быть больше 0.");
+      if (!(num("manualPressure") > 0)) errs.push("Макс. давление насоса должно быть больше 0.");
+      if (!(num("manualFlow") > 0)) errs.push("Расход насоса при рабочем давлении должен быть больше 0.");
+    }
+    return errs;
+  }
+
+  function showFormError(errs){
+    const box = $("formError");
+    box.innerHTML = "<b>Проверьте исходные данные:</b><ul>" + errs.map(e=>`<li>${e}</li>`).join("") + "</ul>";
+    box.classList.remove("hide");
+    box.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  function hideFormError(){
+    const box = $("formError");
+    box.classList.add("hide");
+    box.innerHTML = "";
+  }
+
+  function computeRequirement(){
+    const Qw = num("waterFlow");
+    const dose = num("dose");
+    const u = DOSE_UNITS[app.doseUnit];
+    const isMass = u.kind === "mass";
+    const sub = app.basis;
+    const rho = effDensity();
+
+    let doseBase, doseLPerM3, concGPL = null, productDensity = null, basis = sub;
+    let meta = {};
+
+    if (sub === "hypochlorite" || sub === "permanganate"){
+      doseBase = u.toBase(dose); // г/м³
+      if (sub === "hypochlorite"){
+        const c0 = hypoInitialC();
+        const age = hypoAgeInfo();
+        const fraction = hypoDecay(age.days).fraction;
+        const cNow = c0 * fraction;
+        concGPL = cNow;
+        basis = "active";
+        meta = {
+          hypo:true, ageDays:age.days, ageSource:age.source,
+          c0, cNow, fraction, doseIncreasePct:(1/fraction - 1)*100
+        };
+      } else {
+        const pct = parseNum(app.permConc);
+        const pctSafe = [0.5,1,1.5,2].includes(pct) ? pct : 1;
+        concGPL = pctSafe * 10; // плотность 1 кг/л => 1 % масс. = 10 г/л
+        basis = "active";
+        meta = {perm:true, pct:pctSafe, concGPL};
+      }
+      doseLPerM3 = doseBase / concGPL;
+    } else if (sub === "aminate"){
+      doseBase = u.toBase(dose);
+      const D = clamp(parseNum(app.aminateDilution) || 30, 15, 50);
+      const tank = clamp(parseNum(app.aminateTank) || 50, 10, 200);
+      let neatLPerM3;
+      if (isMass){
+        productDensity = rho;
+        neatLPerM3 = doseBase / (rho * 1000); // г/м³ ÷ г/л = л/м³ товарного продукта
+      } else {
+        neatLPerM3 = doseBase;
+      }
+      doseLPerM3 = neatLPerM3 * D;
+      basis = isMass ? "product" : "volume";
+      const workingL = tank * 0.8;
+      const workingMl = workingL * 1000;
+      const reagentMl = workingMl / D;
+      const waterMl = workingMl - reagentMl;
+      meta = {
+        aminate:true, dilution:D, tank, workingL, workingMl,
+        reagentMl, waterMl,
+        reagentPerL: 1000 / D,
+        waterPerL: 1000 - 1000 / D,
+        reagentPerTankL: 800 / D,
+        waterPerTankL: 800 - 800 / D
+      };
+    } else if (isMass){
+      doseBase = u.toBase(dose); // г/м³
+      if (sub === "active"){
+        const c = num("conc");
+        concGPL = app.concUnit === "percent" ? CONC_UNITS.percent.toGPL(c, rho) : CONC_UNITS.g_l.toGPL(c);
+        doseLPerM3 = doseBase / concGPL;
+      } else {
+        productDensity = rho;
+        concGPL = rho * 1000; // г/л товарного продукта
+        doseLPerM3 = doseBase / concGPL;
+      }
+    } else {
+      doseBase = u.toBase(dose); // л/м³
+      doseLPerM3 = doseBase;
+      basis = "volume";
+    }
+
+    return {
+      Qw, doseBase, isMass, basis, substance:sub,
+      doseLPerM3, concGPL, productDensity, meta,
+      requiredFlow: Qw * doseLPerM3
+    };
+  }
+
+  function evaluatePump(pump, req, pressure, maxLoad, tolerance){
+    const o = {
+      pump, status:"ok", reasons:[], codes:[],
+      vol:null, maxFlowAtP:null, reqSpm:null, spm:null, load:null,
+      actualFlow:null, actualDoseBase:null, error:null, warn:null
+    };
+
+    if (pressure > pump.maxPressure + 1e-9){
+      o.status = "bad";
+      o.codes.push("pressure");
+      o.reasons.push(`Давление ${f(pressure,2)} бар выше паспортного максимума ${pump.maxPressure} бар`);
+      return o;
+    }
+
+    const vol = volumeAtPressure(pump, pressure);
+    o.vol = vol;
+    const maxFlowAtP = Math.min(pump.maxFlow, vol * pump.maxSpm * 0.06);
+    o.maxFlowAtP = maxFlowAtP;
+
+    if (req.requiredFlow > maxFlowAtP + 1e-9){
+      o.status = "bad";
+      o.codes.push("flow");
+      o.reasons.push(`Нужно ${f(req.requiredFlow,3)} л/ч, а максимум при ${f(pressure,2)} бар — ${f(maxFlowAtP,3)} л/ч`);
+      return o;
+    }
+
+    const reqSpm = req.requiredFlow / (vol * 0.06);
+    o.reqSpm = reqSpm;
+    const spm = Math.max(1, Math.ceil(reqSpm - 1e-9));
+    o.spm = spm;
+    const load = spm / pump.maxSpm;
+    o.load = load;
+    const actualFlow = spm * vol * 0.06;
+    o.actualFlow = actualFlow;
+    const actualDoseBase = actualDoseFromFlow(actualFlow, req);
+    o.actualDoseBase = actualDoseBase;
+    const err = (actualDoseBase - req.doseBase) / req.doseBase * 100;
+    o.error = err;
+
+    if (load > maxLoad + 1e-9){
+      o.status = "bad";
+      o.codes.push("load");
+      o.reasons.push(`Загрузка ${f(load*100,1)} % выше допуска ${f(maxLoad*100,0)} %`);
+    }
+    if (err > tolerance + 1e-9){
+      o.status = "bad";
+      o.codes.push("tolerance");
+      o.reasons.push(`После округления доза ${f(actualDoseBase,4)} вместо ${f(req.doseBase,4)} — ошибка +${f(err,1)} % (допуск ${f(tolerance,1)} %)`);
+    }
+    if (o.status === "ok" && load < 0.05){
+      o.warn = `Низкая загрузка ${f(load*100,1)} % — насос будет работать в самом начале диапазона.`;
+    }
+    return o;
+  }
+
+  function evaluateManual(req, pressure, maxSpm, maxPressure, flowAtP, tolerance){
+    const pump = {
+      name:"Введённые параметры", brand:"—", series:"manual", price:null,
+      maxSpm, maxPressure, maxFlow:flowAtP, curves:[], manual:true
+    };
+    const vol = flowAtP / (maxSpm * 0.06);
+    const o = {
+      pump, status:"ok", reasons:[], codes:[],
+      vol, maxFlowAtP:flowAtP, reqSpm:null, spm:null, load:null,
+      actualFlow:null, actualDoseBase:null, error:null, warn:null
+    };
+
+    if (pressure > maxPressure + 1e-9){
+      o.status = "bad";
+      o.codes.push("pressure");
+      o.reasons.push(`Давление ${f(pressure,2)} бар выше паспортного максимума ${f(maxPressure,2)} бар`);
+      return o;
+    }
+    if (req.requiredFlow > flowAtP + 1e-9){
+      o.status = "bad";
+      o.codes.push("flow");
+      o.reasons.push(`Нужно ${f(req.requiredFlow,3)} л/ч, а насос при ${f(pressure,2)} бар даёт максимум ${f(flowAtP,3)} л/ч`);
+      return o;
+    }
+
+    const reqSpm = req.requiredFlow / flowAtP * maxSpm;
+    o.reqSpm = reqSpm;
+    const spm = Math.max(1, Math.ceil(reqSpm - 1e-9));
+    o.spm = spm;
+    const load = spm / maxSpm;
+    o.load = load;
+    const actualFlow = spm / maxSpm * flowAtP;
+    o.actualFlow = actualFlow;
+    const actualDoseBase = actualDoseFromFlow(actualFlow, req);
+    o.actualDoseBase = actualDoseBase;
+    const err = (actualDoseBase - req.doseBase) / req.doseBase * 100;
+    o.error = err;
+
+    if (err > tolerance + 1e-9){
+      o.status = "bad";
+      o.codes.push("tolerance");
+      o.reasons.push(`После округления доза ${f(actualDoseBase,4)} вместо ${f(req.doseBase,4)} — ошибка +${f(err,1)} % (допуск ${f(tolerance,1)} %)`);
+    }
+    if (o.status === "ok" && load > 0.9){
+      o.warn = `Насос будет работать при загрузке ${f(load*100,1)} % — запаса почти нет.`;
+    }
+    return o;
+  }
+
+  function calculate(){
+    readInputs();
+    const errs = validate();
+    if (errs.length){ showFormError(errs); return; }
+    hideFormError();
+    saveState();
+
+    const req = computeRequirement();
+    if (app.mode === "existing") renderExisting(req);
+    else renderSelection(req);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Отрисовка
+  // ---------------------------------------------------------------------------
+
+  function renderSummary(req){
+    const pressure = effPressure();
+    const tol = num("tolerance");
+    const maxLoad = num("maxLoad");
+    const cons = consumption(req.requiredFlow, req);
+    const sub = cons.substance;
+    const meta = req.meta || {};
+    const pressureNote = pressureIsDefault() ? " (по умолчанию)" : "";
+    const footParts = [];
+
+    let extraStats = "";
+    if (meta.hypo){
+      const ageNote = meta.ageSource === "default" ? "дата не указана — принято 90 дней" : "от даты производства до сегодня";
+      extraStats += `
+        <div class="stat"><span>Возраст гипохлорита</span><strong>${f(meta.ageDays,0)} дн.</strong><small>${ageNote}</small></div>
+        <div class="stat"><span>Текущая концентрация</span><strong>${f(meta.cNow,1)} г/л</strong><small>осталось ${f(meta.fraction*100,1)} % от ${f(meta.c0,0)} г/л · расход раствора +${f(meta.doseIncreasePct,1)} %</small></div>`;
+      footParts.push(`Старение: C(t)=C₀·e<sup>−k·t</sup>, k=${f(HYPO_K20,3)} 1/сут при ${HYPO_TEMP} °C; требуемый расход раствора увеличен в ${f(1/meta.fraction,2)} раза.`);
+    } else if (meta.perm){
+      extraStats += `
+        <div class="stat"><span>Раствор марганцовки</span><strong>${f(meta.pct,1)} % масс.</strong><small>${f(meta.concGPL,1)} г/л · плотность 1 кг/л</small></div>`;
+      footParts.push("Плотность раствора марганцовки принята 1 кг/л; концентрация пересчитана в г/л.");
+    } else if (meta.aminate){
+      extraStats += `
+        <div class="stat"><span>Ёмкость и заполнение</span><strong>${f(meta.tank,0)} л → ${f(meta.workingL,1)} л</strong><small>80 % объёма · ${f(meta.workingMl,0)} мл</small></div>
+        <div class="stat"><span>Реагент</span><strong>${f(meta.reagentMl,0)} мл</strong><small>${f(meta.reagentPerTankL,1)} мл/л ёмкости · разбавление ${f(meta.dilution,0)}×</small></div>
+        <div class="stat"><span>Вода</span><strong>${f(meta.waterMl,0)} мл</strong><small>${f(meta.waterPerTankL,1)} мл/л ёмкости · долить до ${f(meta.workingL,1)} л</small></div>`;
+      if (cons.neat){
+        extraStats += `
+          <div class="stat"><span>Объём товарного продукта</span><strong>${f(cons.neat.h*1000,0)} мл/ч</strong><small>${f(cons.neat.day,2)} л/сут · ${f(cons.neat.month,1)} л/мес · ${f(cons.neat.year,1)} л/год</small></div>`;
+      }
+      footParts.push(`Подсказка по разбавлению: на 1 л рабочего раствора — ${f(meta.reagentPerL,1)} мл реагента и ${f(meta.waterPerL,1)} мл воды до 1 000 мл. На ёмкость ${f(meta.tank,0)} л: ${f(meta.reagentMl,0)} мл реагента + ${f(meta.waterMl,0)} мл воды до ${f(meta.workingMl,0)} мл. Настройки насоса рассчитаны на расход разбавленного раствора.`);
+    }
+
+    if (app.basis === "active" || app.basis === "product"){
+      if (req.isMass){
+        footParts.push(app.basis === "active"
+          ? `Концентрация активного вещества в растворе: ${f(req.concGPL,2)} г/л.`
+          : `Плотность товарного продукта: ${f(req.productDensity,3)} кг/л; продукт принят за 100 %.`);
+      } else {
+        footParts.push("Дозировка задана в объёме раствора — концентрация и плотность не требуются.");
+      }
+    }
+    if (densityIsDefault() && ((app.basis === "product")
+        || (app.basis === "active" && app.concUnit === "percent")
+        || (app.basis === "aminate" && req.isMass))){
+      footParts.push("Плотность не указана — принята 1 кг/л.");
+    }
+    if (pressureIsDefault()) footParts.push("Давление не указано — принято 2,5 бар.");
+
+    const subStat = sub
+      ? `<div class="stat"><span>${sub.label}</span><strong>${f(sub.kgH,3)} кг/ч</strong><small>${f(sub.kgDay,2)} кг/сут · ${f(sub.kgMonth,1)} кг/мес · ${f(sub.kgYear,1)} кг/год</small></div>`
+      : (meta.aminate ? "" : `<div class="stat"><span>Режим дозирования</span><strong>объёмный</strong><small>дозируется готовый раствор</small></div>`);
+
+    return `
+      <div class="summary">
+        <div class="summary-head">
+          <h2>Расчёт требуемого расхода</h2>
+          <span class="pill">Давление ${f(pressure,2)} бар${pressureNote} · допуск ${f(tol,1)} %${app.mode === "select" ? ` · загрузка ≤ ${f(maxLoad,0)} %` : ""}</span>
+        </div>
+        <div class="summary-grid">
+          <div class="stat"><span>Расход рабочего раствора</span><strong>${f(req.requiredFlow,3)} л/ч</strong><small>${f(req.requiredFlow*1000/60,1)} мл/мин</small></div>
+          <div class="stat"><span>Дозировка</span><strong>${doseLabelText()}</strong><small>эквивалент ${f(req.doseLPerM3,4)} л раствора/м³ (${f(req.doseLPerM3*1000,2)} мл/м³)</small></div>
+          <div class="stat"><span>Расход раствора</span><strong>${f(cons.solution.h,3)} л/ч</strong><small>${f(cons.solution.day,2)} л/сут · ${f(cons.solution.month,1)} л/мес · ${f(cons.solution.year/1000,2)} м³/год</small></div>
+          ${subStat}
+          ${extraStats}
+        </div>
+        ${footParts.length ? `<div class="summary-foot">${footParts.join(" ")}</div>` : ""}
+      </div>`;
+  }
+
+  function renderPumpCard(r, req, pressure, isBest, extra){
+    const p = r.pump;
+    const unit = DOSE_UNITS[app.doseUnit].label;
+    const doseVal = doseFromBase(r.actualDoseBase, app.doseUnit);
+    const err = r.error;
+    const errText = Math.abs(err) < 0.05 ? "точно" : `${err > 0 ? "+" : ""}${f(err,1)} % к расчётной`;
+    const cons = consumption(r.actualFlow, req);
+    const sub = cons.substance;
+
+    return `
+      <article class="card ${isBest ? "best" : ""} ${extra ? "card-extra hide" : ""}">
+        <div class="card-top">
+          <div>
+            <div class="brand">${p.brand}${p.series && p.series !== "manual" ? ` · ${p.series}` : ""}</div>
+            <h3>${p.name}</h3>
+            ${p.note ? `<div class="model-note">${p.note}</div>` : ""}
+          </div>
+        </div>
+        <div class="badges">
+          <span class="badge ok">Загрузка ${f(r.load*100,1)} %</span>
+          ${isBest ? `<span class="badge best">Рекомендуемый</span>` : ""}
+          ${app.basis === "aminate" && p.name.includes("AMC200NHE") && r.load >= AMC_OPTIMAL_MIN && r.load <= AMC_OPTIMAL_MAX ? `<span class="badge best">Приоритет AMC200NHE</span>` : ""}
+          ${req.meta && req.meta.aminate ? `<span class="badge ok">Разбавление ${f(req.meta.dilution,0)}×</span>` : ""}
+          ${r.warn ? `<span class="badge warn">Низкая загрузка</span>` : ""}
+        </div>
+        <div class="specs">
+          <div><span>Макс. давление</span><b>${f(p.maxPressure,2)} бар</b></div>
+          <div><span>Макс. расход</span><b>${f(p.maxFlow,2)} л/ч</b></div>
+          <div><span>Частота</span><b>${f(p.maxSpm,0)} уд/мин</b></div>
+          <div><span>Объём при ${f(pressure,2)} бар</span><b>${f(r.vol,3)} мл</b></div>
+        </div>
+        <div class="setting">
+          <div class="set-item"><span>Настройка</span><strong>${f(r.spm,0)} уд/мин</strong><small>${f(r.load*100,1)} % от максимума</small></div>
+          <div class="set-item"><span>Фактическая доза</span><strong>${f(doseVal,4)} ${unit}</strong><small>${errText}</small></div>
+          <div class="set-item"><span>Фактический расход</span><strong>${f(r.actualFlow,3)} л/ч</strong><small>при ${f(pressure,2)} бар</small></div>
+        </div>
+        ${r.warn ? `<div class="warnline">${r.warn}</div>` : ""}
+        <div class="cons">
+          <div><span>Раствор:</span> ${f(cons.solution.h,3)} л/ч · ${f(cons.solution.day,2)} л/сут · ${f(cons.solution.month,1)} л/мес · ${f(cons.solution.year/1000,2)} м³/год</div>
+          ${sub ? `<div><span>${sub.label}:</span> ${f(sub.kgH,3)} кг/ч · ${f(sub.kgDay,2)} кг/сут · ${f(sub.kgMonth,1)} кг/мес · ${f(sub.kgYear,1)} кг/год</div>` : ""}
+          ${cons.neat ? `<div><span>Объём товарного продукта:</span> ${f(cons.neat.h*1000,0)} мл/ч · ${f(cons.neat.day,2)} л/сут · ${f(cons.neat.month,1)} л/мес · ${f(cons.neat.year,1)} л/год</div>` : ""}
+        </div>
+      </article>`;
+  }
+
+  function priceRank(p){
+    if (p.price === null || p.price === undefined) return Number.POSITIVE_INFINITY;
+    return p.price;
+  }
+
+  function sortByPriority(ok){
+    if (app.priority === "price"){
+      ok.sort((a,b)=>priceRank(a.pump) - priceRank(b.pump) || a.load - b.load);
+    } else if (app.priority === "margin"){
+      ok.sort((a,b)=>a.load - b.load || priceRank(a.pump) - priceRank(b.pump));
+    } else {
+      ok.sort((a,b)=>Math.abs(a.load - 0.6) - Math.abs(b.load - 0.6) || priceRank(a.pump) - priceRank(b.pump));
+    }
+  }
+
+  function sortSuitable(ok){
+    sortByPriority(ok);
+    if (app.basis === "aminate"){
+      const idx = ok.findIndex(r=>r.pump.name.includes("AMC200NHE"));
+      if (idx > 0 && ok[idx].load >= AMC_OPTIMAL_MIN && ok[idx].load <= AMC_OPTIMAL_MAX){
+        const [amc] = ok.splice(idx, 1);
+        ok.unshift(amc);
+      }
+    }
+  }
+
+  function renderSelection(req){
+    const pressure = effPressure();
+    const maxLoad = clamp(num("maxLoad")/100, 0.01, 1);
+    const tolerance = num("tolerance");
+
+    const all = PUMP_DATA.map(p=>evaluatePump(p, req, pressure, maxLoad, tolerance));
+    const ok = all.filter(r=>r.status === "ok");
+    const bad = all.filter(r=>r.status !== "ok");
+    sortSuitable(ok);
+
+    let sortLabel = app.priority === "price" ? "более экономичная модель"
+      : app.priority === "margin" ? "максимальный запас"
+      : "оптимальная загрузка";
+    const amcInOptimal = app.basis === "aminate" && ok.length
+      && ok[0].pump.name.includes("AMC200NHE")
+      && ok[0].load >= AMC_OPTIMAL_MIN && ok[0].load <= AMC_OPTIMAL_MAX;
+    if (amcInOptimal) sortLabel = "приоритет AMC200NHE (оптимальный диапазон)";
+
+    let html = renderSummary(req);
+
+    if (app.basis === "aminate" && ok.length){
+      const rec = ok[0];
+      const amc = ok.find(r=>r.pump.name.includes("AMC200NHE"));
+      let note;
+      if (amc){
+        const inOpt = amc.load >= AMC_OPTIMAL_MIN && amc.load <= AMC_OPTIMAL_MAX;
+        note = inOpt
+          ? `KOMPACT AMC200NHE в оптимальном диапазоне ${f(AMC_OPTIMAL_MIN*100,0)}–${f(AMC_OPTIMAL_MAX*100,0)} % и получает приоритет.`
+          : `KOMPACT AMC200NHE подходит, но загрузка ${f(amc.load*100,1)} % вне оптимального диапазона ${f(AMC_OPTIMAL_MIN*100,0)}–${f(AMC_OPTIMAL_MAX*100,0)} %.`;
+      } else {
+        note = "KOMPACT AMC200NHE не прошёл проверку при заданных параметрах.";
+      }
+      html += `
+        <div class="verdict good" style="margin-bottom:18px">
+          <div class="verdict-icon">✓</div>
+          <div>
+            <h2>Рекомендуемый дозатор для амината К</h2>
+            <p><b>${rec.pump.brand} ${rec.pump.name}</b> — ${f(rec.spm,0)} уд/мин, загрузка ${f(rec.load*100,1)} %; фактический расход ${f(rec.actualFlow,3)} л/ч при ${f(pressure,2)} бар.</p>
+            <p style="font-size:13px;color:#657684">${note}</p>
+          </div>
+        </div>`;
+    }
+
+    html += `
+      <div class="section-head">
+        <div>
+          <h2>Подходящие насосы <span class="count">${ok.length}</span></h2>
+          <p>Проверено ${all.length} моделей. ${ok.length ? `Сортировка: ${sortLabel}.` : "Ни одна модель не прошла все критерии."}</p>
+        </div>
+        ${ok.length ? `<span class="pill">${sortLabel}</span>` : ""}
+      </div>`;
+
+    if (ok.length){
+      html += `<div class="cards">` + ok.map((r,i)=>renderPumpCard(r, req, pressure, i===0, i>=5)).join("") + `</div>`;
+      if (ok.length > 5){
+        html += `<div style="margin-top:14px"><button class="btn ghost" type="button" id="toggleAll">Показать все подходящие (${ok.length})</button></div>`;
+      }
+    } else {
+      const codeCount = {};
+      bad.forEach(r=>r.codes.forEach(c=>{ codeCount[c] = (codeCount[c] || 0) + 1; }));
+      const minCount = Math.max(2, Math.ceil(bad.length * 0.25));
+      const tipByCode = {
+        pressure: "Для заданного давления нужен насос с большим паспортным максимумом давления.",
+        flow: "Увеличьте концентрацию рабочего раствора — это снизит требуемый расход, либо выберите более производительный насос.",
+        tolerance: "Требуемый расход слишком мал для точной настройки. Разбавьте раствор (снизьте концентрацию), чтобы увеличить расход, либо используйте насос с меньшим максимальным расходом.",
+        load: "Снизьте требуемую загрузку или выберите насос с большим запасом по расходу."
+      };
+      const ranked = Object.keys(codeCount).sort((a,b)=>codeCount[b]-codeCount[a]);
+      const tips = ranked.filter(c=>codeCount[c] >= minCount).slice(0,2).map(c=>tipByCode[c]);
+      if (!tips.length && ranked.length) tips.push(tipByCode[ranked[0]]);
+      if (app.basis === "aminate"){
+        tips.push("Для амината К уменьшите кратность разбавления или увеличьте дозировку — требуемый расход рабочего раствора вырастет.");
+      }
+      html += `
+        <div class="empty-state">
+          <h3>Подходящих насосов не найдено</h3>
+          <p>Попробуйте изменить один из параметров:</p>
+          <ul>${tips.map(t=>`<li>${t}</li>`).join("")}</ul>
+        </div>`;
+    }
+
+    if (bad.length){
+      html += `
+        <details class="panel rejected">
+          <summary>Не подошли: ${bad.length} моделей</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Модель</th><th>Макс. давление</th><th>Макс. расход</th><th>Причина</th></tr></thead>
+              <tbody>
+                ${bad.map(r=>`<tr><td><b>${r.pump.brand} ${r.pump.name}</b></td><td>${f(r.pump.maxPressure,2)} бар</td><td>${f(r.pump.maxFlow,2)} л/ч</td><td>${r.reasons.join("; ")}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </details>`;
+    }
+
+    $("results").innerHTML = html;
+
+    const toggle = $("toggleAll");
+    if (toggle){
+      toggle.addEventListener("click", ()=>{
+        const hidden = document.querySelectorAll(".card-extra.hide");
+        if (hidden.length){
+          hidden.forEach(el=>el.classList.remove("hide"));
+          toggle.textContent = "Свернуть";
+        } else {
+          document.querySelectorAll(".card-extra").forEach(el=>el.classList.add("hide"));
+          toggle.textContent = `Показать все подходящие (${ok.length})`;
+        }
+      });
+    }
+  }
+
+  function renderExisting(req){
+    const pressure = effPressure();
+    const tolerance = num("tolerance");
+    let r, title, subtitle;
+
+    if (app.existingManual){
+      r = evaluateManual(req, pressure, num("manualSpm"), num("manualPressure"), num("manualFlow"), tolerance);
+      title = "Введённые параметры насоса";
+      subtitle = `Макс. частота ${f(num("manualSpm"),0)} уд/мин · макс. давление ${f(num("manualPressure"),2)} бар · расход при ${f(pressure,2)} бар — ${f(num("manualFlow"),3)} л/ч`;
+    } else {
+      const pump = PUMP_DATA.find(p=>p.name === app.existingModel) || PUMP_DATA[0];
+      r = evaluatePump(pump, req, pressure, 1, tolerance);
+      title = `${pump.brand} ${pump.name}`;
+      subtitle = `Макс. давление ${f(pump.maxPressure,2)} бар · макс. частота ${f(pump.maxSpm,0)} уд/мин · макс. расход ${f(pump.maxFlow,2)} л/ч`;
+    }
+
+    const good = r.status === "ok";
+    const unit = DOSE_UNITS[app.doseUnit].label;
+    const doseVal = r.actualDoseBase !== null ? doseFromBase(r.actualDoseBase, app.doseUnit) : null;
+    const err = r.error;
+    const cons = r.actualFlow !== null ? consumption(r.actualFlow, req) : null;
+
+    let html = renderSummary(req);
+
+    html += `
+      <div class="verdict ${good ? "good" : "bad"}">
+        <div class="verdict-icon">${good ? "✓" : "!"}</div>
+        <div>
+          <h2>${good ? "Насос подходит" : "Насос не подходит"}</h2>
+          <p><b>${title}</b></p>
+          <p style="font-size:13px;color:#657684">${subtitle}</p>
+          ${good ? "" : `<ul>${r.reasons.map(x=>`<li>${x}</li>`).join("")}</ul>`}
+        </div>
+      </div>`;
+
+    if (req.requiredFlow > 0){
+      html += `
+        <div class="cards">
+          <article class="card ${good ? "best" : ""}">
+            <div class="card-top">
+              <div>
+                <div class="brand">${good ? "Результат проверки" : "Что не сходится"}</div>
+                <h3>${good ? "Режим дозирования" : "Ограничения насоса"}</h3>
+              </div>
+            </div>
+            <div class="badges">
+              ${r.load !== null ? `<span class="badge ${good ? "ok" : "warn"}">Загрузка ${f(r.load*100,1)} %</span>` : ""}
+              ${r.reqSpm !== null ? `<span class="badge ok">Требуется ${f(r.reqSpm,1)} уд/мин</span>` : ""}
+            </div>
+            <div class="specs">
+              <div><span>Требуемый расход</span><b>${f(req.requiredFlow,3)} л/ч</b></div>
+              <div><span>Макс. расход при ${f(pressure,2)} бар</span><b>${r.maxFlowAtP !== null ? f(r.maxFlowAtP,3) + " л/ч" : "—"}</b></div>
+              <div><span>Объём впрыска</span><b>${r.vol !== null ? f(r.vol,3) + " мл" : "—"}</b></div>
+              <div><span>Настройка</span><b>${r.spm !== null ? f(r.spm,0) + " уд/мин" : "—"}</b></div>
+            </div>
+            ${r.actualFlow !== null ? `
+              <div class="setting">
+                <div class="set-item"><span>Фактический расход</span><strong>${f(r.actualFlow,3)} л/ч</strong><small>при ${f(pressure,2)} бар</small></div>
+                <div class="set-item"><span>Фактическая доза</span><strong>${f(doseVal,4)} ${unit}</strong><small>${Math.abs(err) < 0.05 ? "точно" : `${err > 0 ? "+" : ""}${f(err,1)} % к расчётной`}</small></div>
+              </div>` : ""}
+            ${r.warn ? `<div class="warnline">${r.warn}</div>` : ""}
+            ${cons ? `
+              <div class="cons">
+                <div><span>Раствор:</span> ${f(cons.solution.h,3)} л/ч · ${f(cons.solution.day,2)} л/сут · ${f(cons.solution.month,1)} л/мес · ${f(cons.solution.year/1000,2)} м³/год</div>
+                ${cons.substance ? `<div><span>${cons.substance.label}:</span> ${f(cons.substance.kgH,3)} кг/ч · ${f(cons.substance.kgDay,2)} кг/сут · ${f(cons.substance.kgMonth,1)} кг/мес · ${f(cons.substance.kgYear,1)} кг/год</div>` : ""}
+                ${cons.neat ? `<div><span>Объём товарного продукта:</span> ${f(cons.neat.h*1000,0)} мл/ч · ${f(cons.neat.day,2)} л/сут · ${f(cons.neat.month,1)} л/мес · ${f(cons.neat.year,1)} л/год</div>` : ""}
+              </div>` : ""}
+          </article>
+        </div>`;
+    }
+
+    if (!good){
+      const codes = new Set(r.codes);
+      const tips = [];
+      if (codes.has("pressure")) tips.push("Нужен насос с паспортным максимумом давления не ниже рабочего.");
+      if (codes.has("flow")) tips.push("Увеличьте концентрацию раствора (снизится требуемый расход) или используйте более производительный насос.");
+      if (codes.has("tolerance")) tips.push("Разбавьте раствор (снизится концентрация и вырастет требуемый расход) либо используйте насос с меньшим максимальным расходом — так точность настройки будет выше.");
+      if (tips.length){
+        html += `<div class="empty-state" style="margin-top:16px"><h3>Что можно сделать</h3><ul>${tips.map(t=>`<li>${t}</li>`).join("")}</ul></div>`;
+      }
+    }
+
+    $("results").innerHTML = html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Проверка согласованности данных (в консоль, не в интерфейс)
+  // ---------------------------------------------------------------------------
+  function checkData(){
+    PUMP_DATA.forEach(p=>{
+      const min = p.curves[p.curves.length-1];
+      const calc = min.v * p.maxSpm * 0.06;
+      if (Math.abs(calc - p.maxFlow) > 0.06){
+        console.warn(`Проверьте maxFlow для ${p.name}: кривая даёт ${calc.toFixed(3)} л/ч, указано ${p.maxFlow}`);
+      }
+    });
+  }
+
+  checkData();
+  init();
+})();
+</script>
+</body>
+</html>
